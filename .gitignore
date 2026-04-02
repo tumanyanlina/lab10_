@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+target/
+*.so
+*.dll
+*.exe
+node_modules/
+bin/
+dist/
