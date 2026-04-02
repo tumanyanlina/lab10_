@@ -96,3 +96,32 @@ Cursor создал .gitignore, README.md, PROMPT\_LOG.md, папки go-service
 \- Номер варианта
 
 
+\*\*Промпт 2\*\*
+
+\*\*Инструмент:\*\* Cursor
+
+\*\*Дата:\*\* 01.04.2026 11:22
+Перемести папки go-service/, python-service/ и rust-lib/ в новую папку src/ в корне проекта.
+
+
+
+Выполни следующие действия:
+
+
+
+1\. Создай папку src/ в корне проекта (LABA10/)
+
+2\. Перемести папку go-service/ в src/
+
+3\. Перемести папку python-service/ в src/
+
+4\. Перемести папку rust-lib/ в src/
+
+5\. Папку proto/ оставь в корне (не перемещай)
+
+6\. Файлы .gitignore, README.md, PROMPT\_LOG.md оставь в корне
+
+\*\*Результат:\*\*
+
+Cursor переместил папки go-service/, python-service/, rust-lib/ в папку src/, оставив остальное без изменений.
+
