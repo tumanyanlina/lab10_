@@ -1351,4 +1351,159 @@ if \_\_name\_\_ == "\_\_main\_\_":
 
 
 
+\*\*Промпт 9\*\*
+
+\*\*Инструмент:\*\* DeepSeek
+
+\*\*Дата:\*\* 02.04.2026 13:17
+
+
+
+Обнови Python сервис (FastAPI) — замени устаревший `@app.on\_event("shutdown")` на современный `lifespan` контекстный менеджер.
+
+
+
+Требования:
+
+1\. Сохранить всю существующую функциональность (эндпоинт GET /hello, graceful shutdown через asyncio.Event)
+
+2\. Использовать `@asynccontextmanager` из `contextlib`
+
+3\. Внутри lifespan:
+
+&#x20;  - В секции до `yield` — логировать запуск сервера
+
+&#x20;  - В секции после `yield` — логировать завершение graceful shutdown
+
+4\. Убрать устаревшие `@app.on\_event("startup")` и `@app.on\_event("shutdown")`
+
+5\. Вернуть полный обновлённый файл `src/python-service/main.py`
+
+
+
+\*\*Результат:\*\*
+
+DeepSeek обновил файл `src/python-service/main.py`:
+
+\- Заменён `@app.on\_event("startup")` и `@app.on\_event("shutdown")` на `lifespan` контекстный менеджер
+
+\- Использован `@asynccontextmanager` из `contextlib`
+
+\- Graceful shutdown сохранён через asyncio.Event и обработку сигналов
+
+\- Предупреждение `DeprecationWarning` устранено
+
+
+
+\*\*Код\*\*(main.py):
+
+import asyncio
+
+import signal
+
+from contextlib import asynccontextmanager
+
+import uvicorn
+
+from fastapi import FastAPI
+
+
+
+
+
+shutdown\_event = asyncio.Event()
+
+
+
+
+
+def signal\_handler(sig, frame):
+
+&#x20;   print(f"\\nReceived signal {sig}, starting graceful shutdown...")
+
+&#x20;   shutdown\_event.set()
+
+
+
+
+
+signal.signal(signal.SIGINT, signal\_handler)
+
+signal.signal(signal.SIGTERM, signal\_handler)
+
+
+
+
+
+@asynccontextmanager
+
+async def lifespan(app: FastAPI):
+
+&#x20;   # Startup
+
+&#x20;   print("Python server started on http://127.0.0.1:8000")
+
+&#x20;   print("Press Ctrl+C to stop")
+
+&#x20;   yield
+
+&#x20;   # Shutdown
+
+&#x20;   print("Graceful shutdown completed")
+
+
+
+
+
+app = FastAPI(title="Python Service", version="1.0", lifespan=lifespan)
+
+
+
+
+
+@app.get("/hello")
+
+async def hello():
+
+&#x20;   return {"message": "Hello from Python"}
+
+
+
+
+
+if \_\_name\_\_ == "\_\_main\_\_":
+
+&#x20;   config = uvicorn.Config(app, host="127.0.0.1", port=8000, log\_level="info")
+
+&#x20;   server = uvicorn.Server(config)
+
+
+
+&#x20;   loop = asyncio.new\_event\_loop()
+
+&#x20;   asyncio.set\_event\_loop(loop)
+
+&#x20;   server\_task = loop.create\_task(server.serve())
+
+
+
+&#x20;   try:
+
+&#x20;       loop.run\_until\_complete(shutdown\_event.wait())
+
+&#x20;       print("Shutdown signal received, stopping server...")
+
+&#x20;   finally:
+
+&#x20;       server.should\_exit = True
+
+&#x20;       loop.run\_until\_complete(server\_task)
+
+&#x20;       loop.close()
+
+&#x20;       print("Server stopped")
+
+
+
+
 
