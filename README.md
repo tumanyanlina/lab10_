@@ -224,5 +224,47 @@ Go-сервис поддерживает graceful shutdown — корректн�
 
 2026/04/03 00:35:57 shutdown result: <nil>
 
+Тестирование
+
+Запуск тестов Go-сервиса
+
+```bash
+
+cd src/go-service
+
+go test -v ./shutdown/
+
+Результат тестирования пакета shutdown
+
+Все тесты проходят успешно:
+
+
+
+```text
+
+=== RUN   TestManager\_RegisterAndShutdownSuccess
+
+\--- PASS: TestManager\_RegisterAndShutdownSuccess (0.04s)
+
+=== RUN   TestManager\_ShutdownWithError
+
+\--- PASS: TestManager\_ShutdownWithError (0.04s)
+
+=== RUN   TestManager\_ShutdownWithTimeout
+
+\--- PASS: TestManager\_ShutdownWithTimeout (1.04s)
+
+=== RUN   TestManager\_ShutdownEmpty
+
+\--- PASS: TestManager\_ShutdownEmpty (0.00s)
+
+=== RUN   TestManager\_ShutdownOrder
+
+\--- PASS: TestManager\_ShutdownOrder (0.04s)
+
+PASS
+
+ok      go-service/shutdown     1.001s
+
 
 

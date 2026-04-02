@@ -189,7 +189,7 @@ Cursor создал файл src/go-service/main.go с Gin-сервером. Р�
 
 Добавлен middleware для логирования (метод, путь, IP, время выполнения). Сервер запускается на порту 8080. Зависимости обновлены в go.mod.
 
-Код(main.go):
+\*\*Код(main.go)\*\*:
 
 package main
 
@@ -367,7 +367,7 @@ Cursor обновил файл src/go-service/main.go:
 Удалены неиспользуемые импорты encoding/json и io
 
 
-Код(main.go):
+\*\*Код(main.go)\*\*:
 
 package main
 
@@ -532,7 +532,7 @@ func main() {
 
 
 
-Код(manager.go):
+\*\*Код(manager.go)\*\*:
 
 package shutdown
 
@@ -714,7 +714,7 @@ Graceful shutdown работает корректно: при нажатии `Ct
 
 
 
-Код(main.go):
+\*\*Код(main.go):\*\*
 
 package main
 
@@ -875,6 +875,315 @@ func main() {
 &#x09;}
 
 &#x09;select {}
+
+}
+
+
+
+\*\*Промпт 7\*\*
+
+\*\*Инструмент:\*\* Cursor
+
+\*\*Дата:\*\* 02.04.2026 12:55
+
+Напиши юнит-тесты для пакета shutdown.
+
+
+
+Создай файл `src/go-service/shutdown/manager\_test.go` с тестами:
+
+
+
+1\. `TestManager\_RegisterAndShutdownSuccess` — зарегистрировать 3 хука, которые возвращают nil, проверить что все вызвались
+
+
+
+2\. `TestManager\_ShutdownWithError` — зарегистрировать 3 хука: первый возвращает ошибку, остальные nil. Проверить, что все 3 вызвались (ошибка не прервала выполнение)
+
+
+
+3\. `TestManager\_ShutdownWithTimeout` — зарегистрировать хук, который спит 2 секунды. Вызвать Shutdown с контекстом, таймаут 1 секунда. Проверить, что вернулась ошибка контекста
+
+
+
+4\. `TestManager\_ShutdownEmpty` — создать Manager без хуков, вызвать Shutdown — ошибки быть не должно
+
+
+
+5\. `TestManager\_ShutdownOrder` — зарегистрировать хуки с порядковыми номерами 1,2,3. Проверить, что они вызвались в правильном порядке
+
+
+
+Используй пакеты: testing, context, time, sync/atomic, errors.
+
+Верни полный файл manager\_test.go.
+
+
+
+\*\*Результат:\*\*
+
+Cursor создал файл `src/go-service/shutdown/manager\_test.go` с 5 тестами. Все тесты проходят успешно.
+
+
+\*\*Код(manager\_test.go):\*\*
+
+package shutdown
+
+
+
+import (
+
+&#x09;"context"
+
+&#x09;"errors"
+
+&#x09;"sync/atomic"
+
+&#x09;"testing"
+
+&#x09;"time"
+
+)
+
+
+
+func TestManager\_RegisterAndShutdownSuccess(t \*testing.T) {
+
+&#x09;t.Parallel()
+
+
+
+&#x09;var count int32
+
+&#x09;m := NewManager()
+
+&#x09;m.Register("a", func(ctx context.Context) error {
+
+&#x09;	atomic.AddInt32(\&count, 1)
+
+&#x09;	return nil
+
+&#x09;})
+
+&#x09;m.Register("b", func(ctx context.Context) error {
+
+&#x09;	atomic.AddInt32(\&count, 1)
+
+&#x09;	return nil
+
+&#x09;})
+
+&#x09;m.Register("c", func(ctx context.Context) error {
+
+&#x09;	atomic.AddInt32(\&count, 1)
+
+&#x09;	return nil
+
+&#x09;})
+
+
+
+&#x09;if err := m.Shutdown(context.Background()); err != nil {
+
+&#x09;	t.Fatalf("Shutdown: %v", err)
+
+&#x09;}
+
+&#x09;if atomic.LoadInt32(\&count) != 3 {
+
+&#x09;	t.Fatalf("expected 3 hook calls, got %d", count)
+
+&#x09;}
+
+}
+
+
+
+func TestManager\_ShutdownWithError(t \*testing.T) {
+
+&#x09;t.Parallel()
+
+
+
+&#x09;var count int32
+
+&#x09;m := NewManager()
+
+&#x09;m.Register("first", func(ctx context.Context) error {
+
+&#x09;	atomic.AddInt32(\&count, 1)
+
+&#x09;	return errors.New("first failed")
+
+&#x09;})
+
+&#x09;m.Register("second", func(ctx context.Context) error {
+
+&#x09;	atomic.AddInt32(\&count, 1)
+
+&#x09;	return nil
+
+&#x09;})
+
+&#x09;m.Register("third", func(ctx context.Context) error {
+
+&#x09;	atomic.AddInt32(\&count, 1)
+
+&#x09;	return nil
+
+&#x09;})
+
+
+
+&#x09;if err := m.Shutdown(context.Background()); err != nil {
+
+&#x09;	t.Fatalf("expected nil error (hooks continue after failure), got %v", err)
+
+&#x09;}
+
+&#x09;if atomic.LoadInt32(\&count) != 3 {
+
+&#x09;	t.Fatalf("expected all 3 hooks to run, got %d", count)
+
+&#x09;}
+
+}
+
+
+
+func TestManager\_ShutdownWithTimeout(t \*testing.T) {
+
+&#x09;t.Parallel()
+
+
+
+&#x09;m := NewManager()
+
+&#x09;m.Register("slow", func(ctx context.Context) error {
+
+&#x09;	select {
+
+&#x09;	case <-time.After(2 \* time.Second):
+
+&#x09;		return nil
+
+&#x09;	case <-ctx.Done():
+
+&#x09;		return ctx.Err()
+
+&#x09;	}
+
+&#x09;})
+
+
+
+&#x09;ctx, cancel := context.WithTimeout(context.Background(), 1\*time.Second)
+
+&#x09;defer cancel()
+
+
+
+&#x09;err := m.Shutdown(ctx)
+
+&#x09;if err == nil {
+
+&#x09;	t.Fatal("expected context error from Shutdown")
+
+&#x09;}
+
+&#x09;if !errors.Is(err, context.DeadlineExceeded) {
+
+&#x09;	t.Fatalf("expected context.DeadlineExceeded, got %v", err)
+
+&#x09;}
+
+}
+
+
+
+func TestManager\_ShutdownEmpty(t \*testing.T) {
+
+&#x09;t.Parallel()
+
+
+
+&#x09;m := NewManager()
+
+&#x09;if err := m.Shutdown(context.Background()); err != nil {
+
+&#x09;	t.Fatalf("Shutdown with no hooks: %v", err)
+
+&#x09;}
+
+}
+
+
+
+func TestManager\_ShutdownOrder(t \*testing.T) {
+
+&#x09;t.Parallel()
+
+
+
+&#x09;var mark int32
+
+&#x09;m := NewManager()
+
+&#x09;m.Register("1", func(ctx context.Context) error {
+
+&#x09;	if atomic.LoadInt32(\&mark) != 0 {
+
+&#x09;		t.Errorf("hook 1: expected mark 0, got %d", atomic.LoadInt32(\&mark))
+
+&#x09;	}
+
+&#x09;	atomic.StoreInt32(\&mark, 1)
+
+&#x09;	return nil
+
+&#x09;})
+
+&#x09;m.Register("2", func(ctx context.Context) error {
+
+&#x09;	if atomic.LoadInt32(\&mark) != 1 {
+
+&#x09;		t.Errorf("hook 2: expected mark 1, got %d", atomic.LoadInt32(\&mark))
+
+&#x09;	}
+
+&#x09;	atomic.StoreInt32(\&mark, 2)
+
+&#x09;	return nil
+
+&#x09;})
+
+&#x09;m.Register("3", func(ctx context.Context) error {
+
+&#x09;	if atomic.LoadInt32(\&mark) != 2 {
+
+&#x09;		t.Errorf("hook 3: expected mark 2, got %d", atomic.LoadInt32(\&mark))
+
+&#x09;	}
+
+&#x09;	atomic.StoreInt32(\&mark, 3)
+
+&#x09;	return nil
+
+&#x09;})
+
+
+
+&#x09;if err := m.Shutdown(context.Background()); err != nil {
+
+&#x09;	t.Fatalf("Shutdown: %v", err)
+
+&#x09;}
+
+&#x09;if atomic.LoadInt32(\&mark) != 3 {
+
+&#x09;	t.Fatalf("expected final mark 3, got %d", atomic.LoadInt32(\&mark))
+
+&#x09;}
 
 }
 
