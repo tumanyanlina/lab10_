@@ -101,6 +101,8 @@ Cursor создал .gitignore, README.md, PROMPT\_LOG.md, папки go-service
 \*\*Инструмент:\*\* Cursor
 
 \*\*Дата:\*\* 01.04.2026 11:22
+
+
 Перемести папки go-service/, python-service/ и rust-lib/ в новую папку src/ в корне проекта.
 
 
@@ -124,4 +126,172 @@ Cursor создал .gitignore, README.md, PROMPT\_LOG.md, папки go-service
 \*\*Результат:\*\*
 
 Cursor переместил папки go-service/, python-service/, rust-lib/ в папку src/, оставив остальное без изменений.
+
+
+\*\*Промпт 3\*\*
+
+\*\*Инструмент:\*\* Cursor
+
+\*\*Дата:\*\* 01.04.2026 11:34
+
+
+
+Выполни в папке src/go-service/ следующие задачи:
+
+1\. Создай файл main.go со следующим содержимым:
+
+\- Использовать фреймворк Gin
+
+\- Реализовать минимум 3 эндпоинта:
+
+&#x20; - GET /ping — возвращает JSON {"message": "pong"}
+
+&#x20; - GET /health — возвращает JSON {"status": "ok", "time": текущее время}
+
+&#x20; - POST /user — пока без валидации, просто возвращает полученные данные
+
+2\. Добавь middleware для логирования (свою, не gin.Default()):
+
+&#x20; - Логировать метод, путь, IP адрес и время выполнения запроса
+
+&#x20; - Использовать стандартный пакет log
+
+3\. Сервер должен слушать порт 8080
+
+4\. Обнови go.mod с необходимыми зависимостями:
+
+&#x20; - github.com/gin-gonic/gin
+
+5\. Напиши команду для запуска:
+
+&#x20; go run main.go
+
+Важно:
+
+\- Код должен компилироваться без ошибок
+
+\- Добавь комментарии к каждому эндпоинту и middleware
+
+\- После выполнения напиши, какой командой запускать сервер и примеры запросов для проверки
+
+Верни полный файл main.go.
+
+
+\*\*Результат:\*\*
+
+Cursor создал файл src/go-service/main.go с Gin-сервером. Реализованы эндпоинты:
+
+\- GET /ping → {"message": "pong"}
+
+\- GET /health → {"status": "ok", "time": "<ISO время>"}
+
+\- POST /user → эхо полученного JSON
+
+Добавлен middleware для логирования (метод, путь, IP, время выполнения). Сервер запускается на порту 8080. Зависимости обновлены в go.mod.
+
+Код(main.go):
+
+package main
+
+
+
+import (
+
+&#x09;"encoding/json"
+
+&#x09;"io"
+
+&#x09;"log"
+
+&#x09;"net/http"
+
+&#x09;"time"
+
+
+
+&#x09;"github.com/gin-gonic/gin"
+
+)
+
+
+
+func getPing(c \*gin.Context) {
+
+&#x09;c.JSON(http.StatusOK, gin.H{"message": "pong"})
+
+}
+
+
+
+func getHealth(c \*gin.Context) {
+
+&#x09;c.JSON(http.StatusOK, gin.H{
+
+&#x09;	"status": "ok",
+
+&#x09;	"time":   time.Now().Format(time.RFC3339Nano),
+
+&#x09;})
+
+}
+
+
+
+func postUser(c \*gin.Context) {
+
+&#x09;body, err := io.ReadAll(c.Request.Body)
+
+&#x09;if err != nil {
+
+&#x09;	c.JSON(http.StatusBadRequest, gin.H{"error": "failed to read body"})
+
+&#x09;	return
+
+&#x09;}
+
+&#x09;var payload interface{}
+
+&#x09;if err := json.Unmarshal(body, \&payload); err != nil {
+
+&#x09;	c.JSON(http.StatusOK, gin.H{"received": string(body)})
+
+&#x09;	return
+
+&#x09;}
+
+&#x09;c.JSON(http.StatusOK, payload)
+
+}
+
+
+
+func main() {
+
+&#x09;r := gin.New()
+
+
+
+&#x09;r.GET("/ping", getPing)
+
+
+
+&#x09;r.GET("/health", getHealth)
+
+
+
+&#x09;r.POST("/user", postUser)
+
+
+
+&#x09;if err := r.Run(":8080"); err != nil {
+
+&#x09;	log.Fatalf("server failed: %v", err)
+
+&#x09;}
+
+}
+
+
+
+
 

@@ -64,3 +64,57 @@ Rust:
 
 \- PyO3
 
+
+
+\## Запуск сервера
+
+
+
+```bash
+
+cd src/go-service
+
+go run main.go
+
+Сервер запустится на http://localhost:8080
+
+
+
+Примеры запросов (Windows PowerShell)
+
+GET /ping — проверка доступности
+
+
+
+```powershell
+
+curl http://localhost:8080/ping
+
+Ответ: {"message":"pong"}
+
+
+
+GET /health — статус сервиса
+
+
+
+```powershell
+
+curl http://localhost:8080/health
+
+Ответ: {"status":"ok","time":"2026-04-02T23:42:04.8177148+03:00"}
+
+
+
+POST /user — отправка данных (пока без валидации)
+
+
+
+```powershell
+
+curl -X POST http://localhost:8080/user -H "Content-Type: application/json" -d "{\\"name\\":\\"Иван\\",\\"email\\":\\"ivan@example.com\\",\\"age\\":25}"
+
+Ответ: {"age":25,"email":"ivan@example.com","name":"Иван"}
+
+
+
