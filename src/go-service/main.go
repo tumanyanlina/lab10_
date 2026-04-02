@@ -1,14 +1,18 @@
 package main
 
 import (
-	"encoding/json"
-	"io"
 	"log"
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
 )
+
+type UserRequest struct {
+	Name  string `json:"name" binding:"required,min=2,max=50"`
+	Email string `json:"email" binding:"required,email"`
+	Age   int    `json:"age" binding:"required,gte=18,lte=120"`
+}
 
 func getPing(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "pong"})
@@ -22,17 +26,15 @@ func getHealth(c *gin.Context) {
 }
 
 func postUser(c *gin.Context) {
-	body, err := io.ReadAll(c.Request.Body)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "failed to read body"})
+	var req UserRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	var payload interface{}
-	if err := json.Unmarshal(body, &payload); err != nil {
-		c.JSON(http.StatusOK, gin.H{"received": string(body)})
-		return
-	}
-	c.JSON(http.StatusOK, payload)
+	c.JSON(http.StatusOK, gin.H{
+		"status": "valid user",
+		"user":   req,
+	})
 }
 
 func main() {

@@ -48,19 +48,19 @@ Rust используется как библиотека для вычисле�
 
 
 
-Go:
+\*\*Go:\*\*
 
 \- Gin
 
 
 
-Python:
+\*\*Python:\*\*
 
 \- FastAPI
 
 
 
-Rust:
+\*\*Rust:\*\*
 
 \- PyO3
 
@@ -76,13 +76,19 @@ cd src/go-service
 
 go run main.go
 
-Сервер запустится на http://localhost:8080
+```
 
 
 
-Примеры запросов (Windows PowerShell)
+Сервер запустится на `http://localhost:8080`
 
-GET /ping — проверка доступности
+
+
+\## Примеры запросов (Windows PowerShell)
+
+
+
+\*\*GET /ping\*\* — проверка доступности
 
 
 
@@ -90,11 +96,13 @@ GET /ping — проверка доступности
 
 curl http://localhost:8080/ping
 
-Ответ: {"message":"pong"}
+```
+
+\*\*Ответ:\*\* `{"message":"pong"}`
 
 
 
-GET /health — статус сервиса
+\*\*GET /health\*\* — статус сервиса
 
 
 
@@ -102,19 +110,85 @@ GET /health — статус сервиса
 
 curl http://localhost:8080/health
 
-Ответ: {"status":"ok","time":"2026-04-02T23:42:04.8177148+03:00"}
+```
+
+\*\*Ответ:\*\* `{"status":"ok","time":"2026-04-02T23:42:04.8177148+03:00"}`
 
 
 
-POST /user — отправка данных (пока без валидации)
+\*\*POST /user\*\* — отправка данных с валидацией
 
 
+
+\*\*Успешный запрос:\*\*
 
 ```powershell
 
 curl -X POST http://localhost:8080/user -H "Content-Type: application/json" -d "{\\"name\\":\\"Иван\\",\\"email\\":\\"ivan@example.com\\",\\"age\\":25}"
 
-Ответ: {"age":25,"email":"ivan@example.com","name":"Иван"}
+```
+
+\*\*Ответ:\*\*
+
+```json
+
+{"status":"valid user","user":{"name":"Иван","email":"ivan@example.com","age":25}}
+
+```
+
+
+
+\*\*Ошибка валидации (возраст <18):\*\*
+
+```powershell
+
+curl -X POST http://localhost:8080/user -H "Content-Type: application/json" -d "{\\"name\\":\\"Иван\\",\\"email\\":\\"ivan@example.com\\",\\"age\\":16}"
+
+```
+
+\*\*Ответ:\*\*
+
+```json
+
+{"error":"Key: 'UserRequest.Age' Error:Field validation for 'Age' failed on the 'gte' tag"}
+
+```
+
+
+
+\*\*Ошибка валидации (неверный email):\*\*
+
+```powershell
+
+curl -X POST http://localhost:8080/user -H "Content-Type: application/json" -d "{\\"name\\":\\"Иван\\",\\"email\\":\\"не email\\",\\"age\\":25}"
+
+```
+
+\*\*Ответ:\*\*
+
+```json
+
+{"error":"Key: 'UserRequest.Email' Error:Field validation for 'Email' failed on the 'email' tag"}
+
+```
+
+
+
+\## Правила валидации
+
+
+
+| Поле | Требования |
+
+|------|-------------|
+
+| `name` | обязательное, от 2 до 50 символов |
+
+| `email` | обязательное, корректный email |
+
+| `age` | обязательное, от 18 до 120 лет |
+
+```
 
 
 

@@ -292,6 +292,186 @@ func main() {
 }
 
 
+\*\*Промпт 4\*\*
+
+\*\*Инструмент:\*\* Cursor
+
+\*\*Дата:\*\* 02.04.2026 12:10
+
+
+
+В файле src/go-service/main.go:
+
+
+
+1\. Добавь структуру UserRequest:
+
+&#x20;  type UserRequest struct {
+
+&#x20;      Name  string `json:"name" binding:"required,min=2,max=50"`
+
+&#x20;      Email string `json:"email" binding:"required,email"`
+
+&#x20;      Age   int    `json:"age" binding:"required,gte=18,lte=120"`
+
+&#x20;  }
+
+2\. Замени функцию postUser на:
+
+&#x20;  func postUser(c \*gin.Context) {
+
+&#x20;      var req UserRequest
+
+&#x20;      if err := c.ShouldBindJSON(\&req); err != nil {
+
+&#x20;          c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+
+&#x20;          return
+
+&#x20;      }
+
+&#x20;      c.JSON(http.StatusOK, gin.H{
+
+&#x20;          "status": "valid user",
+
+&#x20;          "user":   req,
+
+&#x20;      })
+
+&#x20;  }
+
+3\. Удали неиспользуемые импорты "encoding/json" и "io"
+
+Верни полный обновленный файл main.go.
+
+
+
+\*\*Результат:\*\*
+
+Cursor обновил файл src/go-service/main.go:
+
+Добавлена структура UserRequest с тегами валидации Gin:
+
+\-name — обязательное, от 2 до 50 символов
+
+\-email — обязательное, корректный email
+
+\-age — обязательное, от 18 до 120 лет
+
+Функция postUser переписана с использованием ShouldBindJSON:
+
+\-При ошибке валидации возвращает HTTP 400 с текстом ошибки
+
+\-При успехе возвращает {"status": "valid user", "user": {...}}
+
+Удалены неиспользуемые импорты encoding/json и io
+
+
+Код(main.go):
+
+package main
+
+
+
+import (
+
+&#x09;"log"
+
+&#x09;"net/http"
+
+&#x09;"time"
+
+
+
+&#x09;"github.com/gin-gonic/gin"
+
+)
+
+
+
+type UserRequest struct {
+
+&#x09;Name  string `json:"name" binding:"required,min=2,max=50"`
+
+&#x09;Email string `json:"email" binding:"required,email"`
+
+&#x09;Age   int    `json:"age" binding:"required,gte=18,lte=120"`
+
+}
+
+
+
+func getPing(c \*gin.Context) {
+
+&#x09;c.JSON(http.StatusOK, gin.H{"message": "pong"})
+
+}
+
+
+
+func getHealth(c \*gin.Context) {
+
+&#x09;c.JSON(http.StatusOK, gin.H{
+
+&#x09;	"status": "ok",
+
+&#x09;	"time":   time.Now().Format(time.RFC3339Nano),
+
+&#x09;})
+
+}
+
+
+
+func postUser(c \*gin.Context) {
+
+&#x09;var req UserRequest
+
+&#x09;if err := c.ShouldBindJSON(\&req); err != nil {
+
+&#x09;	c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+
+&#x09;	return
+
+&#x09;}
+
+&#x09;c.JSON(http.StatusOK, gin.H{
+
+&#x09;	"status": "valid user",
+
+&#x09;	"user":   req,
+
+&#x09;})
+
+}
+
+
+
+func main() {
+
+&#x09;r := gin.New()
+
+
+
+&#x09;r.GET("/ping", getPing)
+
+
+
+&#x09;r.GET("/health", getHealth)
+
+
+
+&#x09;r.POST("/user", postUser)
+
+
+
+&#x09;if err := r.Run(":8080"); err != nil {
+
+&#x09;	log.Fatalf("server failed: %v", err)
+
+&#x09;}
+
+}
 
 
 
