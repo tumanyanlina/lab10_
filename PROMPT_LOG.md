@@ -642,5 +642,241 @@ func (m \*Manager) Shutdown(ctx context.Context) error {
 
 
 
+\*\*Промпт 6\*\*
+
+\*\*Инструмент:\*\* Cursor
+
+\*\*Дата:\*\* 02.04.2026 12:33
+
+
+
+Интегрируй graceful shutdown в main.go.
+
+Обнови файл `src/go-service/main.go`:
+
+1\. Добавь импорты: `context`, `os`, `os/signal`, `syscall`, `time`, а также `"go-service/shutdown"`
+
+2\. В функции main:
+
+&#x20;  - Замени прямую инициализацию `r := gin.New()` и вызов `r.Run(":8080")` на создание `http.Server`
+
+&#x20;  - Создай `shutdownManager := shutdown.NewManager()`
+
+&#x20;  - Зарегистрируй хук с именем "http", который вызывает `srv.Shutdown(ctx)`
+
+&#x20;  - Создай канал для сигналов: `sigCh := make(chan os.Signal, 1)`
+
+&#x20;  - Настрой `signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)`
+
+&#x20;  - Запусти горутину, которая ждёт сигнал, затем вызывает `shutdownManager.Shutdown` с таймаутом 30 секунд, логирует результат и вызывает `os.Exit(0)`
+
+&#x20;  - Запусти сервер через `srv.ListenAndServe()` с обработкой ошибки `http.ErrServerClosed`
+
+3\. Удали старый вызов `r.Run()`, если он остался
+
+Верни полный обновлённый файл main.go.
+
+
+
+\*\*Результат:\*
+
+Cursor обновил файл `src/go-service/main.go`:
+
+
+
+\- Убран прямой вызов `r.Run()`
+
+\- Создан `http.Server` с адресом `:8080` и обработчиком `r`
+
+\- Создан `shutdownManager` через `shutdown.NewManager()`
+
+\- Зарегистрирован хук `"http"`, вызывающий `srv.Shutdown(ctx)`
+
+\- Настроен канал для сигналов `SIGINT` и `SIGTERM`
+
+\- Запущена горутина, которая при получении сигнала вызывает `shutdownManager.Shutdown` с таймаутом 30 секунд
+
+\- Сервер запускается через `srv.ListenAndServe()` с обработкой `http.ErrServerClosed`
+
+\- Добавлен `select {}` в конце main для блокировки до завершения горутины
+
+
+
+Graceful shutdown работает корректно: при нажатии `Ctrl+C` сервер выводит логи:
+
+2026/04/03 00:35:51 Registered shutdown hook: http
+
+2026/04/03 00:35:57 running shutdown hook: http
+
+2026/04/03 00:35:57 shutdown hook http completed
+
+2026/04/03 00:35:57 shutdown result: <nil>
+
+
+
+Код(main.go):
+
+package main
+
+
+
+import (
+
+&#x09;"context"
+
+&#x09;"log"
+
+&#x09;"net/http"
+
+&#x09;"os"
+
+&#x09;"os/signal"
+
+&#x09;"syscall"
+
+&#x09;"time"
+
+
+
+&#x09;"github.com/gin-gonic/gin"
+
+
+
+&#x09;"go-service/shutdown"
+
+)
+
+
+
+type UserRequest struct {
+
+&#x09;Name  string `json:"name" binding:"required,min=2,max=50"`
+
+&#x09;Email string `json:"email" binding:"required,email"`
+
+&#x09;Age   int    `json:"age" binding:"required,gte=18,lte=120"`
+
+}
+
+
+
+func getPing(c \*gin.Context) {
+
+&#x09;c.JSON(http.StatusOK, gin.H{"message": "pong"})
+
+}
+
+
+
+func getHealth(c \*gin.Context) {
+
+&#x09;c.JSON(http.StatusOK, gin.H{
+
+&#x09;	"status": "ok",
+
+&#x09;	"time":   time.Now().Format(time.RFC3339Nano),
+
+&#x09;})
+
+}
+
+
+
+func postUser(c \*gin.Context) {
+
+&#x09;var req UserRequest
+
+&#x09;if err := c.ShouldBindJSON(\&req); err != nil {
+
+&#x09;	c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+
+&#x09;	return
+
+&#x09;}
+
+&#x09;c.JSON(http.StatusOK, gin.H{
+
+&#x09;	"status": "valid user",
+
+&#x09;	"user":   req,
+
+&#x09;})
+
+}
+
+
+
+func main() {
+
+&#x09;r := gin.New()
+
+
+
+&#x09;r.GET("/ping", getPing)
+
+
+
+&#x09;r.GET("/health", getHealth)
+
+
+
+&#x09;r.POST("/user", postUser)
+
+
+
+&#x09;srv := \&http.Server{
+
+&#x09;	Addr:    ":8080",
+
+&#x09;	Handler: r,
+
+&#x09;}
+
+
+
+&#x09;shutdownManager := shutdown.NewManager()
+
+&#x09;shutdownManager.Register("http", func(ctx context.Context) error {
+
+&#x09;	return srv.Shutdown(ctx)
+
+&#x09;})
+
+
+
+&#x09;sigCh := make(chan os.Signal, 1)
+
+&#x09;signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+
+
+
+&#x09;go func() {
+
+&#x09;	<-sigCh
+
+&#x09;	ctx, cancel := context.WithTimeout(context.Background(), 30\*time.Second)
+
+&#x09;	defer cancel()
+
+&#x09;	err := shutdownManager.Shutdown(ctx)
+
+&#x09;	log.Printf("shutdown result: %v", err)
+
+&#x09;	os.Exit(0)
+
+&#x09;}()
+
+
+
+&#x09;if err := srv.ListenAndServe(); err != nil \&\& err != http.ErrServerClosed {
+
+&#x09;	log.Fatalf("server failed: %v", err)
+
+&#x09;}
+
+&#x09;select {}
+
+}
+
 
 

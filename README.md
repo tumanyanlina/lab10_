@@ -192,3 +192,37 @@ curl -X POST http://localhost:8080/user -H "Content-Type: application/json" -d "
 
 
 
+\## Graceful Shutdown
+
+
+
+Go-сервис поддерживает graceful shutdown — корректное завершение работы при получении сигнала остановки.
+
+
+
+При нажатии `Ctrl+C` сервер:
+
+1\. Перестаёт принимать новые запросы
+
+2\. Завершает обработку текущих запросов
+
+3\. Выводит логи о завершении
+
+
+
+\*\*Пример логов при остановке:\*\*
+
+```text
+
+2026/04/03 00:35:51 Registered shutdown hook: http
+
+2026/04/03 00:35:57 received shutdown signal, starting graceful shutdown
+
+2026/04/03 00:35:57 running shutdown hook: http
+
+2026/04/03 00:35:57 shutdown hook http completed
+
+2026/04/03 00:35:57 shutdown result: <nil>
+
+
+
