@@ -474,4 +474,173 @@ func main() {
 }
 
 
+\*\*Промпт 5\*\*
+
+\*\*Инструмент:\*\* Cursor
+
+\*\*Дата:\*\* 02.04.2026 12:21
+
+
+
+Создай пакет для graceful shutdown в Go.
+
+1\. Создай папку `src/go-service/shutdown/`
+
+2\. В ней создай файл `manager.go` со следующим содержимым:
+
+&#x20;  - Структура `shutdownHook` с полями `name` (string) и `hook` (func(context.Context) error)
+
+&#x20;  - Структура `Manager` с мьютексом и слайсом хуков
+
+&#x20;  - Функция `NewManager()` — возвращает новый Manager
+
+&#x20;  - Метод `Register(name string, hook func(context.Context) error)` — добавляет хук в список, логирует "Registered shutdown hook: <name>"
+
+&#x20;  - Метод `Shutdown(ctx context.Context) error` — вызывает все хуки по порядку, перед каждым логирует "running shutdown hook: <name>", после успеха "shutdown hook <name> completed", при ошибке логирует "shutdown hook <name> failed: <error>" и продолжает, при превышении таймаута контекста возвращает ctx.Err().
+
+Используй пакеты: context, log, sync.
+
+
+
+Верни полный файл manager.go.
+
+Верни полный обновлённый файл main.go.
+
+\*\*Результат:\*\*
+
+Реализованы:
+
+\- Структура `shutdownHook` для хранения имени и функции хука
+
+\- Структура `Manager` с мьютексом для потокобезопасности и слайсом хуков
+
+\- Функция `NewManager()` — конструктор Manager
+
+\- Метод `Register()` — добавляет хук, логирует регистрацию
+
+\- Метод `Shutdown()` — последовательно выполняет хуки:
+
+&#x20; - Проверяет контекст перед каждым хуком
+
+&#x20; - Логирует запуск хука
+
+&#x20; - При успехе логирует "completed"
+
+&#x20; - При ошибке логирует "failed" и продолжает выполнение
+
+&#x20; - При таймауте контекста возвращает ctx.Err()
+
+
+
+Код(manager.go):
+
+package shutdown
+
+
+
+import (
+
+&#x09;"context"
+
+&#x09;"log"
+
+&#x09;"sync"
+
+)
+
+
+
+type shutdownHook struct {
+
+&#x09;name string
+
+&#x09;hook func(context.Context) error
+
+}
+
+
+
+type Manager struct {
+
+&#x09;mu    sync.Mutex
+
+&#x09;hooks \[]shutdownHook
+
+}
+
+
+
+func NewManager() \*Manager {
+
+&#x09;return \&Manager{
+
+&#x09;	hooks: make(\[]shutdownHook, 0),
+
+&#x09;}
+
+}
+
+
+
+func (m \*Manager) Register(name string, hook func(context.Context) error) {
+
+&#x09;m.mu.Lock()
+
+&#x09;defer m.mu.Unlock()
+
+&#x09;m.hooks = append(m.hooks, shutdownHook{name: name, hook: hook})
+
+&#x09;log.Printf("Registered shutdown hook: %s", name)
+
+}
+
+
+
+func (m \*Manager) Shutdown(ctx context.Context) error {
+
+&#x09;m.mu.Lock()
+
+&#x09;hooks := make(\[]shutdownHook, len(m.hooks))
+
+&#x09;copy(hooks, m.hooks)
+
+&#x09;m.mu.Unlock()
+
+
+
+&#x09;for \_, h := range hooks {
+
+&#x09;	if err := ctx.Err(); err != nil {
+
+&#x09;		return err
+
+&#x09;	}
+
+&#x09;	log.Printf("running shutdown hook: %s", h.name)
+
+&#x09;	if err := h.hook(ctx); err != nil {
+
+&#x09;		log.Printf("shutdown hook %s failed: %v", h.name, err)
+
+&#x09;		if ctx.Err() != nil {
+
+&#x09;			return ctx.Err()
+
+&#x09;		}
+
+&#x09;		continue
+
+&#x09;	}
+
+&#x09;	log.Printf("shutdown hook %s completed", h.name)
+
+&#x09;}
+
+&#x09;return nil
+
+}
+
+
+
+
 
