@@ -267,4 +267,53 @@ PASS
 ok      go-service/shutdown     1.001s
 
 
+\## Python сервис
+
+
+
+\### Запуск Python сервера
+
+
+
+```bash
+
+cd src/python-service
+
+python main.py
+
+Сервер запустится на http://127.0.0.1:8000
+
+
+
+Примеры запросов
+
+GET /hello — проверка работы Python сервиса
+
+
+
+```powershell
+
+curl http://127.0.0.1:8000/hello
+
+Ответ: {"message":"Hello from Python"}
+
+
+
+Graceful shutdown для Python
+
+При нажатии Ctrl+C сервер выводит логи:
+
+
+
+```text
+
+Received signal 2, starting graceful shutdown...
+
+Shutdown signal received, stopping server...
+
+Graceful shutdown completed
+
+Server stopped
+
+
 
