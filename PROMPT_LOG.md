@@ -1505,5 +1505,135 @@ if \_\_name\_\_ == "\_\_main\_\_":
 
 
 
+\*\*Промпт 10\*\*
+
+\*\*Инструмент:\*\* DeepSeek
+
+\*\*Дата:\*\* 02.04.2026 13:24
+
+
+
+Создай proto файл для gRPC сервиса.
+
+Создай файл `proto/hello.proto` со следующим содержимым:
+
+\- syntax = "proto3"
+
+\- package hello
+
+\- option go\_package = "go-service/proto"
+
+\- service Greeter с методом SayHello
+
+\- message HelloRequest (поле name string)
+
+\- message HelloReply (поле message string)
+
+
+
+\*\*Результат:\*\*
+
+Cursor создал файл `proto/hello.proto` с определением gRPC сервиса Greeter, методом SayHello, сообщениями HelloRequest и HelloReply.
+
+
+
+\*\*Код (hello.proto):\*\*
+
+```protobuf
+
+syntax = "proto3";
+
+
+
+package hello;
+
+
+
+option go\_package = "go-service/proto";
+
+
+
+service Greeter {
+
+&#x20; rpc SayHello (HelloRequest) returns (HelloReply);
+
+}
+
+
+
+message HelloRequest {
+
+&#x20; string name = 1;
+
+}
+
+
+
+message HelloReply {
+
+&#x20; string message = 1;
+
+}
+
+
+
+\*\*Промпт 11\*\*
+
+\*\*Инструмент:\*\* DeepSeek
+
+\*\*Дата:\*\* 02.04.2026 15:24
+
+Реализуй gRPC сервер на Go.
+
+**Задача:**
+1. Создать proto файл `proto/hello.proto` с сервисом Greeter и методом SayHello
+2. Сгенерировать Go код из proto (hello.pb.go, hello_grpc.pb.go)
+3. Реализовать gRPC сервер в файле `grpc_server.go`:
+   - Структура greeterServer с методом SayHello
+   - Функция startGRPCServer() для запуска на порту 50051
+4. Интегрировать в `main.go` запуск gRPC сервера в отдельной горутине
+5. Проверить работу через тестовый клиент
+
+**Результат:**
+- Создан файл `proto/hello.proto` с определением gRPC сервиса
+- Сгенерированы файлы `hello.pb.go` и `hello_grpc.pb.go` в `src/go-service/proto/`
+- Реализован gRPC сервер в `grpc_server.go` с методом SayHello
+- В `main.go` добавлен вызов `go startGRPCServer()`
+- При запуске сервера появляется лог: `gRPC server listening on :50051`
+- Тестовый клиент успешно вызывает SayHello и получает ответ: `Hello from Go gRPC, Lina`
+
+**Код (grpc_server.go):**
+package main
+
+import (
+	"context"
+	"log"
+	"net"
+
+	"google.golang.org/grpc"
+	pb "go-service/proto"
+)
+
+type greeterServer struct {
+	pb.UnimplementedGreeterServer
+}
+
+func (s *greeterServer) SayHello(ctx context.Context, req *pb.HelloRequest) (*pb.HelloReply, error) {
+	log.Printf("gRPC SayHello called with name: %s", req.Name)
+	return &pb.HelloReply{Message: "Hello from Go gRPC, " + req.Name}, nil
+}
+
+func startGRPCServer() {
+	lis, err := net.Listen("tcp", ":50051")
+	if err != nil {
+		log.Fatalf("gRPC listen failed: %v", err)
+	}
+	s := grpc.NewServer()
+	pb.RegisterGreeterServer(s, &greeterServer{})
+	log.Println("gRPC server listening on :50051")
+	if err := s.Serve(lis); err != nil {
+		log.Fatalf("gRPC serve failed: %v", err)
+	}
+}
 
 

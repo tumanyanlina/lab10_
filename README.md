@@ -316,4 +316,45 @@ Graceful shutdown completed
 Server stopped
 
 
+## gRPC сервер (Go)
 
+Go-сервис предоставляет gRPC API на порту **50051**.
+
+### Доступные методы
+
+| Метод | Вход | Выход | Описание |
+|-------|------|-------|----------|
+| `SayHello` | `{ "name": "string" }` | `{ "message": "string" }` | Возвращает приветствие |
+
+### Пример вызова (через тестовый клиент)
+
+```bash
+cd src/go-service
+go run test_client.go
+Результат:
+
+text
+Ответ от gRPC сервера: Hello from Go gRPC, Lina
+Proto определение
+protobuf
+syntax = "proto3";
+
+package hello;
+
+option go_package = "go-service/proto";
+
+service Greeter {
+  rpc SayHello (HelloRequest) returns (HelloReply);
+}
+
+message HelloRequest {
+  string name = 1;
+}
+
+message HelloReply {
+  string message = 1;
+}
+Логи сервера при вызове gRPC
+text
+2026/04/03 17:42:30 gRPC server listening on :50051
+2026/04/03 17:45:01 gRPC SayHello called with name: Lina

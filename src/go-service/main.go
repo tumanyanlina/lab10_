@@ -52,6 +52,8 @@ func main() {
 
 	r.POST("/user", postUser)
 
+    go startGRPCServer()
+	
 	srv := &http.Server{
 		Addr:    ":8080",
 		Handler: r,
