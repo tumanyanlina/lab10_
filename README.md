@@ -1,296 +1,144 @@
-Лабораторная работа №10  
-Веб-разработка: FastAPI (Python) vs Gin (Go)
-Студент
-ФИО: Туманян Лина Врежовна 
-Группа: 220032-11
-Вариант задания: 7 
-Средней сложности: 1, 3, 7
-Повышенной сложности: 1, 3
-\## Описание проекта
+# Лабораторная работа №10  
+## Веб-разработка: FastAPI (Python) vs Gin (Go)
 
+## Студент
 
+**ФИО:** Туманян Лина Врежовна  
+**Группа:** 220032-11  
+**Вариант задания:** 7  
 
-Проект реализует взаимодействие между сервисами на Go и Python.
+**Средней сложности:** 1, 3, 7  
+**Повышенной сложности:** 1, 3
 
-Go сервис предоставляет REST и gRPC API.
+---
 
-Python сервис взаимодействует с Go через HTTP и gRPC.
+## Описание проекта
 
+Проект реализует взаимодействие между сервисами на Go и Python.  
+Go сервис предоставляет REST и gRPC API.  
+Python сервис взаимодействует с Go через HTTP и gRPC.  
 Rust используется как библиотека для вычислений.
 
+---
 
+## Используемые технологии
 
-\## Используемые технологии
+| Язык | Технологии |
+|------|------------|
+| **Go** | Gin, gRPC, JWT |
+| **Python** | FastAPI, gRPC, httpx |
+| **Rust** | PyO3 |
 
+---
 
-
-\*\*Go:\*\*
-
-\- Gin
-
-
-
-\*\*Python:\*\*
-
-\- FastAPI
-
-
-
-\*\*Rust:\*\*
-
-\- PyO3
-
-
-
-\## Запуск сервера
-
-
+## Запуск Go сервера
 
 ```bash
-
 cd src/go-service
-
 go run main.go
+Сервер запустится на http://localhost:8080
 
-```
-
-
-
-Сервер запустится на `http://localhost:8080`
-
-
-
-\## Примеры запросов (Windows PowerShell)
-
-
-
-\*\*GET /ping\*\* — проверка доступности
-
-
-
-```powershell
-
+Примеры запросов (Windows PowerShell)
+GET /ping — проверка доступности
+powershell
 curl http://localhost:8080/ping
+Ответ: {"message":"pong"}
 
-```
-
-\*\*Ответ:\*\* `{"message":"pong"}`
-
-
-
-\*\*GET /health\*\* — статус сервиса
-
-
-
-```powershell
-
+GET /health — статус сервиса
+powershell
 curl http://localhost:8080/health
+Ответ: {"status":"ok","time":"2026-04-02T23:42:04.8177148+03:00"}
 
-```
+POST /user — отправка данных с валидацией
+Успешный запрос:
 
-\*\*Ответ:\*\* `{"status":"ok","time":"2026-04-02T23:42:04.8177148+03:00"}`
+powershell
+curl -X POST http://localhost:8080/user -H "Content-Type: application/json" -d "{\"name\":\"Иван\",\"email\":\"ivan@example.com\",\"age\":25}"
+Ответ:
 
-
-
-\*\*POST /user\*\* — отправка данных с валидацией
-
-
-
-\*\*Успешный запрос:\*\*
-
-```powershell
-
-curl -X POST http://localhost:8080/user -H "Content-Type: application/json" -d "{\\"name\\":\\"Иван\\",\\"email\\":\\"ivan@example.com\\",\\"age\\":25}"
-
-```
-
-\*\*Ответ:\*\*
-
-```json
-
+json
 {"status":"valid user","user":{"name":"Иван","email":"ivan@example.com","age":25}}
+Ошибка валидации (возраст <18):
 
-```
+powershell
+curl -X POST http://localhost:8080/user -H "Content-Type: application/json" -d "{\"name\":\"Иван\",\"email\":\"ivan@example.com\",\"age\":16}"
+Ответ:
 
-
-
-\*\*Ошибка валидации (возраст <18):\*\*
-
-```powershell
-
-curl -X POST http://localhost:8080/user -H "Content-Type: application/json" -d "{\\"name\\":\\"Иван\\",\\"email\\":\\"ivan@example.com\\",\\"age\\":16}"
-
-```
-
-\*\*Ответ:\*\*
-
-```json
-
+json
 {"error":"Key: 'UserRequest.Age' Error:Field validation for 'Age' failed on the 'gte' tag"}
+Ошибка валидации (неверный email):
 
-```
+powershell
+curl -X POST http://localhost:8080/user -H "Content-Type: application/json" -d "{\"name\":\"Иван\",\"email\":\"не email\",\"age\":25}"
+Ответ:
 
-
-
-\*\*Ошибка валидации (неверный email):\*\*
-
-```powershell
-
-curl -X POST http://localhost:8080/user -H "Content-Type: application/json" -d "{\\"name\\":\\"Иван\\",\\"email\\":\\"не email\\",\\"age\\":25}"
-
-```
-
-\*\*Ответ:\*\*
-
-```json
-
+json
 {"error":"Key: 'UserRequest.Email' Error:Field validation for 'Email' failed on the 'email' tag"}
-
-```
-
-
-
-\## Правила валидации
-
-
-
-| Поле | Требования |
-
-|------|-------------|
-
-| `name` | обязательное, от 2 до 50 символов |
-
-| `email` | обязательное, корректный email |
-
-| `age` | обязательное, от 18 до 120 лет |
-
-```
-
-
-
-\## Graceful Shutdown
-
-
-
+Правила валидации
+Поле	Требования
+name	обязательное, от 2 до 50 символов
+email	обязательное, корректный email
+age	обязательное, от 18 до 120 лет
+Graceful Shutdown (Go)
 Go-сервис поддерживает graceful shutdown — корректное завершение работы при получении сигнала остановки.
 
+При нажатии Ctrl+C сервер:
 
+Перестаёт принимать новые запросы
 
-При нажатии `Ctrl+C` сервер:
+Завершает обработку текущих запросов
 
-1\. Перестаёт принимать новые запросы
+Выводит логи о завершении
 
-2\. Завершает обработку текущих запросов
+Пример логов при остановке:
 
-3\. Выводит логи о завершении
-
-
-
-\*\*Пример логов при остановке:\*\*
-
-```text
-
+text
 2026/04/03 00:35:51 Registered shutdown hook: http
-
 2026/04/03 00:35:57 received shutdown signal, starting graceful shutdown
-
 2026/04/03 00:35:57 running shutdown hook: http
-
 2026/04/03 00:35:57 shutdown hook http completed
-
 2026/04/03 00:35:57 shutdown result: <nil>
-
-Тестирование
-
-Запуск тестов Go-сервиса
-
-```bash
-
+Тестирование Go
+Запуск тестов пакета shutdown
+bash
 cd src/go-service
-
 go test -v ./shutdown/
-
-Результат тестирования пакета shutdown
-
-Все тесты проходят успешно:
-
-
-
-```text
-
-=== RUN   TestManager\_RegisterAndShutdownSuccess
-
-\--- PASS: TestManager\_RegisterAndShutdownSuccess (0.04s)
-
-=== RUN   TestManager\_ShutdownWithError
-
-\--- PASS: TestManager\_ShutdownWithError (0.04s)
-
-=== RUN   TestManager\_ShutdownWithTimeout
-
-\--- PASS: TestManager\_ShutdownWithTimeout (1.04s)
-
-=== RUN   TestManager\_ShutdownEmpty
-
-\--- PASS: TestManager\_ShutdownEmpty (0.00s)
-
-=== RUN   TestManager\_ShutdownOrder
-
-\--- PASS: TestManager\_ShutdownOrder (0.04s)
-
+Результат тестирования
+text
+=== RUN   TestManager_RegisterAndShutdownSuccess
+--- PASS: TestManager_RegisterAndShutdownSuccess (0.04s)
+=== RUN   TestManager_ShutdownWithError
+--- PASS: TestManager_ShutdownWithError (0.04s)
+=== RUN   TestManager_ShutdownWithTimeout
+--- PASS: TestManager_ShutdownWithTimeout (1.04s)
+=== RUN   TestManager_ShutdownEmpty
+--- PASS: TestManager_ShutdownEmpty (0.00s)
+=== RUN   TestManager_ShutdownOrder
+--- PASS: TestManager_ShutdownOrder (0.04s)
 PASS
-
 ok      go-service/shutdown     1.001s
-
-
-\## Python сервис
-
-
-
-\### Запуск Python сервера
-
-
-
-```bash
-
+Python сервис
+Запуск Python сервера
+bash
 cd src/python-service
-
 python main.py
-
 Сервер запустится на http://127.0.0.1:8000
 
-
-
 Примеры запросов
-
 GET /hello — проверка работы Python сервиса
 
-
-
-```powershell
-
+powershell
 curl http://127.0.0.1:8000/hello
-
 Ответ: {"message":"Hello from Python"}
 
-
-
-Graceful shutdown для Python
-
+Graceful shutdown (Python)
 При нажатии Ctrl+C сервер выводит логи:
 
-
-
-```text
-
+text
 Received signal 2, starting graceful shutdown...
-
 Shutdown signal received, stopping server...
-
 Graceful shutdown completed
-
 Server stopped
-
 
 ## gRPC сервер (Go)
 
@@ -307,8 +155,8 @@ Go-сервис предоставляет gRPC API на порту **50051**.
 ```bash
 cd src/go-service
 go run test_client.go
+Ответ: Hello from Go gRPC, Lina
 
-Ответ от gRPC сервера: Hello from Go gRPC, Lina
 Proto определение
 protobuf
 syntax = "proto3";
@@ -328,37 +176,49 @@ message HelloRequest {
 message HelloReply {
   string message = 1;
 }
-
 Логи сервера при вызове gRPC
 text
 2026/04/03 17:42:30 gRPC server listening on :50051
 2026/04/03 17:45:01 gRPC SayHello called with name: Lina
 
-## gRPC клиент на Python
+## Примечание по генерации gRPC файлов
 
-Python сервис может вызывать Go gRPC сервер через эндпоинт `/grpc/{name}`.
+При генерации Go кода из `proto/hello.proto` возникла проблема: команда `protoc` выводила содержимое файлов в консоль, но не создавала их на диске.
 
-### Запуск
+### Причина
 
-**Терминал 1 — Go сервер:**
-```bash
+Проблема была вызвана параметром `Autorun` в реестре Windows по пути:
+HKEY_CURRENT_USER\Software\Microsoft\Command Processor
+
+text
+Этот параметр устанавливал кодировку UTF-8 при каждом запуске командной строки, что конфликтовало с работой `protoc`.
+
+### Решение
+
+Параметр `Autorun` был удалён из реестра. После этого генерация файлов заработала штатно.
+
+gRPC клиент на Python
+Python сервис может вызывать Go gRPC сервер через эндпоинт /grpc/{name}.
+
+Запуск
+Терминал 1 — Go сервер:
+
+bash
 cd src/go-service
 go run .
-
 Терминал 2 — Python сервер:
 
-```bash
+bash
 cd src/python-service
 python main.py
+Терминал 3 — Пример запроса:
 
-Терминал 3 - Пример запроса
-```bash
+bash
 curl http://127.0.0.1:8000/grpc/Lina
 Ответ:
 
-```json
+json
 {"status":"success","message":"Hello from Go gRPC, Lina"}
-
 Файлы Python gRPC клиента
 grpc_client.py — функция вызова gRPC
 
@@ -366,44 +226,39 @@ hello_pb2.py — сгенерированные сообщения
 
 hello_pb2_grpc.py — сгенерированный gRPC код
 
-## JWT аутентификация
-
+JWT аутентификация
 Go-сервис поддерживает JWT аутентификацию. Python клиент может получать токен и вызывать защищённые эндпоинты.
 
-### Эндпоинты JWT
-
-| Метод | Эндпоинт | Описание |
-|-------|----------|----------|
-| POST | `/token` | Генерация JWT токена (требуется `{"username": "..."}`) |
-| GET | `/protected` | Защищённый эндпоинт (требуется `Authorization: Bearer <token>`) |
-
-### Получение токена
-
-```bash
+Эндпоинты JWT
+Метод	Эндпоинт	Описание
+POST	/token	Генерация JWT токена (требуется {"username": "..."})
+GET	/protected	Защищённый эндпоинт (требуется Authorization: Bearer <token>)
+Получение токена
+bash
 curl -X POST http://localhost:8080/token \
   -H "Content-Type: application/json" \
   -d '{"username":"lina"}'
 Ответ:
-```json
-{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."}
 
+json
+{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."}
 Вызов защищённого эндпоинта
-```bash
+bash
 curl -X GET http://localhost:8080/protected \
   -H "Authorization: Bearer <token>"
 Ответ:
-```json
-{"message":"Welcome to protected area","user":"lina"}
 
+json
+{"message":"Welcome to protected area","user":"lina"}
 Проверка через Python
-```bash
+bash
 # Получить токен через Python
 curl http://127.0.0.1:8000/get-token/lina
 
 # Вызвать защищённый эндпоинт через Python
 curl "http://127.0.0.1:8000/call-protected?token=<token>"
 Структура JWT токена
-```json
+json
 {
   "username": "lina",
   "exp": 1775320784,
@@ -411,28 +266,24 @@ curl "http://127.0.0.1:8000/call-protected?token=<token>"
 }
 Секретный ключ: my_super_secret_key_2026 (хранится в Go сервере)
 
-## Тестирование Go
-
-### Структура тестов
+Тестирование Go
+Структура тестов
+text
 src/go-service/
-├── main_test.go # тесты для эндпоинтов
-├── grpc_server_test.go # тест для gRPC
+├── main_test.go           # тесты для эндпоинтов
+├── grpc_server_test.go    # тест для gRPC
 ├── shutdown/
-│ ├── manager.go
-│ └── manager_test.go # тесты для graceful shutdown
+│   ├── manager.go
+│   └── manager_test.go    # тесты для graceful shutdown
 ├── main.go
 ├── grpc_server.go
 └── ...
-
-### Запуск тестов
-
-```bash
+Запуск тестов
+bash
 cd src/go-service
 go test -v
 Результат тестирования
-Все тесты проходят успешно:
-
-```text
+text
 === RUN   TestGrpcSayHello
 --- PASS: TestGrpcSayHello (0.05s)
 === RUN   TestPing
@@ -464,27 +315,22 @@ TestPostUserInvalidEmail	POST /user с неверным email → 400 + ошиб
 TestPostTokenValid	POST /token с username → 200 + JWT токен
 TestProtectedWithoutToken	GET /protected без токена → 401
 TestProtectedWithValidToken	GET /protected с валидным токеном → 200 + "Welcome to protected area"
-
-## Тестирование Python
-
-### Структура тестов
+Тестирование Python
+Структура тестов
+text
 src/python-service/
 ├── tests/
-│ ├── init.py # пустой файл, делает папку модулем
-│ └── main_test.py # тесты для эндпоинтов
+│   ├── __init__.py        # пустой файл, делает папку модулем
+│   └── main_test.py       # тесты для эндпоинтов
 ├── main.py
 ├── grpc_client.py
 └── ...
-
-### Запуск тестов
-
-```bash
+Запуск тестов
+bash
 cd src/python-service
 pytest tests/ -v
 Результат тестирования
-Все тесты проходят успешно:
-
-```text
+text
 collected 5 items
 
 tests/main_test.py::test_hello PASSED
@@ -501,8 +347,9 @@ test_grpc_hello	GET /grpc/{name} → вызов Go gRPC
 test_get_token	GET /get-token/{username} → получение JWT токена
 test_call_protected_invalid_token	GET /call-protected с невалидным токеном → error
 test_call_protected_valid_token	GET /call-protected с валидным токеном → success
+Примечание
+Для успешного прохождения тестов необходимо, чтобы Go сервер был запущен:
 
-Примечание: Для успешного прохождения тестов необходимо, чтобы Go сервер был запущен:
-```bash
+bash
 cd src/go-service
 go run .
