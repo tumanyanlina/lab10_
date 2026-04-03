@@ -1673,6 +1673,127 @@ if __name__ == "__main__":
     result = call_grpc("Lina")
     print(f"Ответ от Go gRPC: {result}")
 
+**Промпт 13**
+**Инструмент:** DeepSeek
+**Дата:** 03.04.2026 19:04
 
+Реализуй JWT аутентификацию в Go и проверку из Python.
 
+**Задача:**
+1. Добавить в Go генерацию JWT токенов (эндпоинт POST /token)
+2. Добавить middleware для проверки JWT
+3. Создать защищённый эндпоинт GET /protected
+4. В Python добавить получение токена и вызов защищённого эндпоинта
 
+**Результат:**
+- Добавлен эндпоинт /token, возвращающий JWT токен
+- Добавлен middleware AuthRequired(), проверяющий токен
+- Создан защищённый эндпоинт /protected, требующий валидный токен
+- Python клиент получает токен и вызывает /protected
+
+**Статус:** JWT аутентификация реализована.
+
+**Код (main.go):** - JWT - часть
+
+func generateToken(username string) (string, error) {
+    claims := Claims{
+        Username: username,
+        RegisteredClaims: jwt.RegisteredClaims{
+            ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
+            IssuedAt:  jwt.NewNumericDate(time.Now()),
+        },
+    }
+    token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+    return token.SignedString(jwtSecret)
+}
+
+func authMiddleware() gin.HandlerFunc {
+    return func(c *gin.Context) {
+        authHeader := c.GetHeader("Authorization")
+        if authHeader == "" {
+            c.JSON(http.StatusUnauthorized, gin.H{"error": "missing authorization header"})
+            c.Abort()
+            return
+        }
+
+        tokenString := strings.TrimPrefix(authHeader, "Bearer ")
+        claims := &Claims{}
+
+        token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
+            return jwtSecret, nil
+        })
+
+        if err != nil || !token.Valid {
+            c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
+            c.Abort()
+            return
+        }
+
+        c.Set("username", claims.Username)
+        c.Next()
+    }
+}
+
+r.POST("/token", func(c *gin.Context) {
+    var req struct {
+        Username string `json:"username" binding:"required"`
+    }
+    if err := c.ShouldBindJSON(&req); err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+        return
+    }
+
+    token, err := generateToken(req.Username)
+    if err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate token"})
+        return
+    }
+    c.JSON(http.StatusOK, gin.H{"token": token})
+})
+
+r.GET("/protected", authMiddleware(), func(c *gin.Context) {
+    username, _ := c.Get("username")
+    c.JSON(http.StatusOK, gin.H{
+        "message": "Welcome to protected area",
+        "user":    username,
+    })
+})
+
+**Код (grpc_client.py):** - JWT - часть
+
+import requests
+
+def get_token(username: str) -> str:
+    response = requests.post("http://localhost:8080/token", json={"username": username})
+    response.raise_for_status()
+    return response.json()["token"]
+
+def call_protected(token: str) -> dict:
+    headers = {"Authorization": f"Bearer {token}"}
+    response = requests.get("http://localhost:8080/protected", headers=headers)
+    response.raise_for_status()
+    return response.json()
+
+if __name__ == "__main__":
+    token = get_token("lina")
+    print(f"Получен токен: {token[:50]}...")
+    result = call_protected(token)
+    print(f"Защищённый эндпоинт: {result}")
+
+**Код (main.py):** - JWT - часть
+
+@app.get("/get-token/{username}")
+async def get_token_endpoint(username: str):
+    try:
+        token = get_token(username)
+        return {"status": "success", "token": token}
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+@app.get("/call-protected")
+async def call_protected_endpoint(token: str):
+    try:
+        result = call_protected(token)
+        return {"status": "success", "data": result}
+    except Exception as e:
+        return {"status": "error", "error": str(e)}

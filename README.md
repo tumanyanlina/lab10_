@@ -389,3 +389,48 @@ grpc_client.py — функция вызова gRPC
 hello_pb2.py — сгенерированные сообщения
 
 hello_pb2_grpc.py — сгенерированный gRPC код
+
+## JWT аутентификация
+
+Go-сервис поддерживает JWT аутентификацию. Python клиент может получать токен и вызывать защищённые эндпоинты.
+
+### Эндпоинты JWT
+
+| Метод | Эндпоинт | Описание |
+|-------|----------|----------|
+| POST | `/token` | Генерация JWT токена (требуется `{"username": "..."}`) |
+| GET | `/protected` | Защищённый эндпоинт (требуется `Authorization: Bearer <token>`) |
+
+### Получение токена
+
+```bash
+curl -X POST http://localhost:8080/token \
+  -H "Content-Type: application/json" \
+  -d '{"username":"lina"}'
+Ответ:
+```json
+{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."}
+
+Вызов защищённого эндпоинта
+```bash
+curl -X GET http://localhost:8080/protected \
+  -H "Authorization: Bearer <token>"
+Ответ:
+```json
+{"message":"Welcome to protected area","user":"lina"}
+
+Проверка через Python
+```bash
+# Получить токен через Python
+curl http://127.0.0.1:8000/get-token/lina
+
+# Вызвать защищённый эндпоинт через Python
+curl "http://127.0.0.1:8000/call-protected?token=<token>"
+Структура JWT токена
+```json
+{
+  "username": "lina",
+  "exp": 1775320784,
+  "iat": 1775234384
+}
+Секретный ключ: my_super_secret_key_2026 (хранится в Go сервере)
