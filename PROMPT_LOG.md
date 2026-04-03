@@ -1797,3 +1797,201 @@ async def call_protected_endpoint(token: str):
         return {"status": "success", "data": result}
     except Exception as e:
         return {"status": "error", "error": str(e)}
+
+**Промпт 14**
+**Инструмент:** DeepSeek
+**Дата:** 03.04.2026 22:56
+
+Напиши тесты для Go сервиса.
+
+**Задача:**
+1. Создать `main_test.go` с тестами для эндпоинтов:
+   - GET /ping → 200 + "pong"
+   - GET /health → 200 + "ok"
+   - POST /user → валидные данные → 200 + "valid user"
+   - POST /user → невалидные данные → 400 + ошибка
+   - POST /token → валидный username → 200 + токен
+   - GET /protected → без токена → 401
+   - GET /protected → с валидным токеном → 200 + "Welcome to protected area"
+
+2. Создать `grpc_server_test.go` с тестом для SayHello
+
+**Результат: **Тесты для Go написаны и проходят.
+
+**Код(main_test.go)**:
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+)
+
+func setupRouter() *gin.Engine {
+	r := gin.New()
+	r.GET("/ping", getPing)
+	r.GET("/health", getHealth)
+	r.POST("/user", postUser)
+	r.POST("/token", func(c *gin.Context) {
+		var req struct {
+			Username string `json:"username" binding:"required"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		token, _ := generateToken(req.Username)
+		c.JSON(http.StatusOK, gin.H{"token": token})
+	})
+	r.GET("/protected", authMiddleware(), func(c *gin.Context) {
+		username, _ := c.Get("username")
+		c.JSON(http.StatusOK, gin.H{
+			"message": "Welcome to protected area",
+			"user":    username,
+		})
+	})
+	return r
+}
+
+func TestPing(t *testing.T) {
+	router := setupRouter()
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest("GET", "/ping", nil)
+	router.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, w.Body.String(), "pong")
+}
+
+func TestHealth(t *testing.T) {
+	router := setupRouter()
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest("GET", "/health", nil)
+	router.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, w.Body.String(), "ok")
+}
+
+func TestPostUserValid(t *testing.T) {
+	router := setupRouter()
+	w := httptest.NewRecorder()
+	body := `{"name":"Иван","email":"ivan@example.com","age":25}`
+	req, _ := http.NewRequest("POST", "/user", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, w.Body.String(), "valid user")
+}
+
+func TestPostUserInvalidAge(t *testing.T) {
+	router := setupRouter()
+	w := httptest.NewRecorder()
+	body := `{"name":"Иван","email":"ivan@example.com","age":16}`
+	req, _ := http.NewRequest("POST", "/user", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.Contains(t, w.Body.String(), "gte")
+}
+
+func TestPostUserInvalidEmail(t *testing.T) {
+	router := setupRouter()
+	w := httptest.NewRecorder()
+	body := `{"name":"Иван","email":"notemail","age":25}`
+	req, _ := http.NewRequest("POST", "/user", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.Contains(t, w.Body.String(), "email")
+}
+
+func TestPostTokenValid(t *testing.T) {
+	router := setupRouter()
+	w := httptest.NewRecorder()
+	body := `{"username":"lina"}`
+	req, _ := http.NewRequest("POST", "/token", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, w.Body.String(), "token")
+}
+
+func TestProtectedWithoutToken(t *testing.T) {
+	router := setupRouter()
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest("GET", "/protected", nil)
+	router.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
+}
+
+func TestProtectedWithValidToken(t *testing.T) {
+	router := setupRouter()
+	
+	// Сначала получаем токен
+	w := httptest.NewRecorder()
+	body := `{"username":"lina"}`
+	req, _ := http.NewRequest("POST", "/token", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(w, req)
+	
+	var resp map[string]string
+	json.Unmarshal(w.Body.Bytes(), &resp)
+	token := resp["token"]
+	
+	// Вызываем защищённый эндпоинт
+	w = httptest.NewRecorder()
+	req, _ = http.NewRequest("GET", "/protected", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	router.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, w.Body.String(), "Welcome to protected area")
+}
+**Код(grpc_server_test.go)**:
+package main
+
+import (
+	"context"
+	"net"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	pb "go-service/proto"
+)
+
+func TestGrpcSayHello(t *testing.T) {
+	lis, err := net.Listen("tcp", ":50052") 
+	if err != nil {
+		t.Fatalf("Failed to listen: %v", err)
+	}
+
+	grpcServer := grpc.NewServer()
+	pb.RegisterGreeterServer(grpcServer, &greeterServer{})
+
+	go func() {
+		if err := grpcServer.Serve(lis); err != nil {
+			t.Logf("gRPC server stopped: %v", err)
+		}
+	}()
+	defer grpcServer.Stop()
+
+	conn, err := grpc.Dial("localhost:50052", grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	if err != nil {
+		t.Fatalf("Failed to connect: %v", err)
+	}
+	defer conn.Close()
+
+	client := pb.NewGreeterClient(conn)
+	resp, err := client.SayHello(context.Background(), &pb.HelloRequest{Name: "TestUser"})
+	if err != nil {
+		t.Fatalf("SayHello failed: %v", err)
+	}
+
+	expected := "Hello from Go gRPC, TestUser"
+	assert.Equal(t, expected, resp.Message)
+}

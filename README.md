@@ -434,3 +434,11 @@ curl "http://127.0.0.1:8000/call-protected?token=<token>"
   "iat": 1775234384
 }
 Секретный ключ: my_super_secret_key_2026 (хранится в Go сервере)
+
+## Тестирование Go
+
+### Запуск тестов
+
+```bash
+cd src/go-service
+go test -v
