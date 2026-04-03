@@ -331,9 +331,7 @@ Go-сервис предоставляет gRPC API на порту **50051**.
 ```bash
 cd src/go-service
 go run test_client.go
-Результат:
 
-text
 Ответ от gRPC сервера: Hello from Go gRPC, Lina
 Proto определение
 protobuf
@@ -354,7 +352,40 @@ message HelloRequest {
 message HelloReply {
   string message = 1;
 }
+
 Логи сервера при вызове gRPC
 text
 2026/04/03 17:42:30 gRPC server listening on :50051
 2026/04/03 17:45:01 gRPC SayHello called with name: Lina
+
+## gRPC клиент на Python
+
+Python сервис может вызывать Go gRPC сервер через эндпоинт `/grpc/{name}`.
+
+### Запуск
+
+**Терминал 1 — Go сервер:**
+```bash
+cd src/go-service
+go run .
+
+Терминал 2 — Python сервер:
+
+```bash
+cd src/python-service
+python main.py
+
+Терминал 3 - Пример запроса
+```bash
+curl http://127.0.0.1:8000/grpc/Lina
+Ответ:
+
+```json
+{"status":"success","message":"Hello from Go gRPC, Lina"}
+
+Файлы Python gRPC клиента
+grpc_client.py — функция вызова gRPC
+
+hello_pb2.py — сгенерированные сообщения
+
+hello_pb2_grpc.py — сгенерированный gRPC код

@@ -3,8 +3,7 @@ import signal
 from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import FastAPI
-
-
+from grpc_client import call_grpc
 shutdown_event = asyncio.Event()
 
 
@@ -34,6 +33,13 @@ app = FastAPI(title="Python Service", version="1.0", lifespan=lifespan)
 async def hello():
     return {"message": "Hello from Python"}
 
+@app.get("/grpc/{name}")
+async def grpc_hello(name: str):
+    try:
+        message = call_grpc(name)
+        return {"status": "success", "message": message}
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
 
 if __name__ == "__main__":
     config = uvicorn.Config(app, host="127.0.0.1", port=8000, log_level="info")

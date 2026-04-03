@@ -1636,4 +1636,43 @@ func startGRPCServer() {
 	}
 }
 
+**Промпт 12**
+**Инструмент:** DeepSeek
+**Дата:** 03.04.2026 18:33
+
+Реализуй gRPC клиент на Python для вызова Go gRPC сервера.
+
+**Задача:**
+1. Установить зависимости: grpcio, grpcio-tools
+2. Сгенерировать Python код из proto/hello.proto
+3. Создать файл grpc_client.py с функцией call_grpc(name)
+4. Добавить в FastAPI эндпоинт GET /grpc/{name}, который вызывает Go gRPC
+
+**Результат:**
+- Установлены grpcio и grpcio-tools
+- Сгенерированы файлы hello_pb2.py и hello_pb2_grpc.py
+- Создан grpc_client.py с подключением к порту 50051
+- В main.py добавлен эндпоинт /grpc/{name}
+- При запросе curl http://127.0.0.1:8000/grpc/Lina получен ответ: {"status":"success","message":"Hello from Go gRPC, Lina"}
+
+**Примечание:**
+Временный тестовый файл `test_client.go` был удалён, так как его функциональность полностью заменена Python gRPC клиентом. Go сервер больше не содержит конфликтующих `func main()`.
+
+**Код (grpc_client.py):**
+import grpc
+import hello_pb2
+import hello_pb2_grpc
+
+def call_grpc(name: str) -> str:
+    with grpc.insecure_channel('localhost:50051') as channel:
+        stub = hello_pb2_grpc.GreeterStub(channel)
+        response = stub.SayHello(hello_pb2.HelloRequest(name=name))
+        return response.message
+
+if __name__ == "__main__":
+    result = call_grpc("Lina")
+    print(f"Ответ от Go gRPC: {result}")
+
+
+
 
