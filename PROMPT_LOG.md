@@ -1995,3 +1995,81 @@ func TestGrpcSayHello(t *testing.T) {
 	expected := "Hello from Go gRPC, TestUser"
 	assert.Equal(t, expected, resp.Message)
 }
+
+**Промпт 15**
+**Инструмент:** DeepSeek
+**Дата:** 03.04.2026 23:13
+
+Напиши тесты для Python сервиса.
+
+**Задача:**
+1. Создать папку `tests/` в `src/python-service/`
+2. Создать `tests/main_test.py` с тестами для эндпоинтов:
+   - GET /hello → 200 + "Hello from Python"
+   - GET /grpc/{name} → 200 + ответ от Go gRPC
+   - GET /get-token/{username} → 200 + JWT токен
+   - GET /call-protected с невалидным токеном → error
+   - GET /call-protected с валидным токеном → success + "Welcome to protected area"
+
+**Результат:**
+- Создана папка `tests/`
+- Создан файл `tests/main_test.py` с 5 тестами
+- Все тесты проходят успешно
+
+**Код(main_test.py)**:
+import pytest
+from pathlib import Path
+import sys
+from fastapi.testclient import TestClient
+from main import app
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+client = TestClient(app)
+
+
+def test_hello():
+    """Проверка GET /hello"""
+    response = client.get("/hello")
+    assert response.status_code == 200
+    assert response.json() == {"message": "Hello from Python"}
+
+
+def test_grpc_hello():
+    """Проверка GET /grpc/{name} - вызов Go gRPC"""
+    response = client.get("/grpc/TestUser")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "success"
+    assert "Hello from Go gRPC" in data["message"]
+
+
+def test_get_token():
+    """Проверка GET /get-token/{username} - получение JWT токена"""
+    response = client.get("/get-token/testuser")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "success"
+    assert "token" in data
+    assert len(data["token"]) > 0
+
+
+def test_call_protected_invalid_token():
+    """Проверка GET /call-protected с невалидным токеном"""
+    response = client.get("/call-protected", params={"token": "invalid_token"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "error"
+
+
+def test_call_protected_valid_token():
+    """Проверка GET /call-protected с валидным токеном"""
+    token_response = client.get("/get-token/lina")
+    token = token_response.json()["token"]
+
+    response = client.get("/call-protected", params={"token": token})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "success"
+    assert "Welcome to protected area" in data["data"]["message"]
+    assert data["data"]["user"] == "lina"
+

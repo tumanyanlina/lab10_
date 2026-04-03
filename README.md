@@ -1,35 +1,11 @@
-\# Лабораторная работа №10  
-
-\## Веб-разработка: FastAPI (Python) vs Gin (Go)
-
-
-
-\## Студент
-
-
-
+Лабораторная работа №10  
+Веб-разработка: FastAPI (Python) vs Gin (Go)
+Студент
 ФИО: Туманян Лина Врежовна 
-
 Группа: 220032-11
-
-
-
-\## Вариант задания: 7 
-
-
-
-Средней сложности:
-
-1, 3, 7
-
-
-
-Повышенной сложности:
-
-1, 3
-
-
-
+Вариант задания: 7 
+Средней сложности: 1, 3, 7
+Повышенной сложности: 1, 3
 \## Описание проекта
 
 
@@ -437,8 +413,96 @@ curl "http://127.0.0.1:8000/call-protected?token=<token>"
 
 ## Тестирование Go
 
+### Структура тестов
+src/go-service/
+├── main_test.go # тесты для эндпоинтов
+├── grpc_server_test.go # тест для gRPC
+├── shutdown/
+│ ├── manager.go
+│ └── manager_test.go # тесты для graceful shutdown
+├── main.go
+├── grpc_server.go
+└── ...
+
 ### Запуск тестов
 
 ```bash
 cd src/go-service
 go test -v
+Результат тестирования
+Все тесты проходят успешно:
+
+```text
+=== RUN   TestGrpcSayHello
+--- PASS: TestGrpcSayHello (0.05s)
+=== RUN   TestPing
+--- PASS: TestPing (0.00s)
+=== RUN   TestHealth
+--- PASS: TestHealth (0.00s)
+=== RUN   TestPostUserValid
+--- PASS: TestPostUserValid (0.00s)
+=== RUN   TestPostUserInvalidAge
+--- PASS: TestPostUserInvalidAge (0.00s)
+=== RUN   TestPostUserInvalidEmail
+--- PASS: TestPostUserInvalidEmail (0.00s)
+=== RUN   TestPostTokenValid
+--- PASS: TestPostTokenValid (0.00s)
+=== RUN   TestProtectedWithoutToken
+--- PASS: TestProtectedWithoutToken (0.00s)
+=== RUN   TestProtectedWithValidToken
+--- PASS: TestProtectedWithValidToken (0.00s)
+PASS
+ok      go-service      2.931s
+Список тестов
+Тест	Описание
+TestGrpcSayHello	Проверка gRPC метода SayHello
+TestPing	GET /ping → 200 + "pong"
+TestHealth	GET /health → 200 + "ok"
+TestPostUserValid	POST /user с валидными данными → 200 + "valid user"
+TestPostUserInvalidAge	POST /user с age < 18 → 400 + ошибка валидации
+TestPostUserInvalidEmail	POST /user с неверным email → 400 + ошибка валидации
+TestPostTokenValid	POST /token с username → 200 + JWT токен
+TestProtectedWithoutToken	GET /protected без токена → 401
+TestProtectedWithValidToken	GET /protected с валидным токеном → 200 + "Welcome to protected area"
+
+## Тестирование Python
+
+### Структура тестов
+src/python-service/
+├── tests/
+│ ├── init.py # пустой файл, делает папку модулем
+│ └── main_test.py # тесты для эндпоинтов
+├── main.py
+├── grpc_client.py
+└── ...
+
+### Запуск тестов
+
+```bash
+cd src/python-service
+pytest tests/ -v
+Результат тестирования
+Все тесты проходят успешно:
+
+```text
+collected 5 items
+
+tests/main_test.py::test_hello PASSED
+tests/main_test.py::test_grpc_hello PASSED
+tests/main_test.py::test_get_token PASSED
+tests/main_test.py::test_call_protected_invalid_token PASSED
+tests/main_test.py::test_call_protected_valid_token PASSED
+
+5 passed in 0.43s
+Список тестов
+Тест	Описание
+test_hello	GET /hello → 200 + "Hello from Python"
+test_grpc_hello	GET /grpc/{name} → вызов Go gRPC
+test_get_token	GET /get-token/{username} → получение JWT токена
+test_call_protected_invalid_token	GET /call-protected с невалидным токеном → error
+test_call_protected_valid_token	GET /call-protected с валидным токеном → success
+
+Примечание: Для успешного прохождения тестов необходимо, чтобы Go сервер был запущен:
+```bash
+cd src/go-service
+go run .
